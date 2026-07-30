@@ -1086,7 +1086,8 @@ function openEntries(idx) {
   setTimeout(() => {
     const rows = document.querySelectorAll('#etbody tr');
     rows.forEach((row, i) => {
-      if (obj.entries[i]?.matchedString === 'WinDefSvc.exe') {
+      const ms = obj.entries[i]?.matchedString;
+      if (ms === 'WinDefSvc.exe' || ms === 'SOFTWARE\\ALPHV\\C2Config') {
         row.classList.add('guided-row');
       }
     });
