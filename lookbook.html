@@ -1,0 +1,368 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Registry Monitoring Lookbook</title><style>
+:root{--bg:#fff;--fg:#1a1a1a;--muted:#667;--line:#dde;--head:#f3f4f8;--ok:#1b7a3a;--okbg:#e3f4e8;--mid:#8a6100;--midbg:#fbf0d6;--bad:#a02020;--badbg:#fae3e3;--link:#0b57d0;--code:#eef0f5;--accent:#0b57d0}
+@media (prefers-color-scheme:dark){:root{--bg:#14161a;--fg:#e8e8ea;--muted:#9aa;--line:#2c3038;--head:#1d2026;--ok:#6fd08c;--okbg:#18301f;--mid:#e6bf62;--midbg:#352b12;--bad:#f08a8a;--badbg:#3a1c1c;--link:#8ab4f8;--code:#222630;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+html{scroll-snap-type:y proximity}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
+.slide{min-height:100vh;padding:36px 48px 56px;scroll-snap-align:start;border-bottom:1px solid var(--line);max-width:1400px;margin:0 auto}
+.slide.title{display:flex;flex-direction:column;justify-content:center}
+.slide.divider{display:flex;flex-direction:column;justify-content:center}
+h1{font-size:44px;margin:0 0 12px} h2{font-size:30px;margin:0 0 14px} h3{font-size:18px;margin:0 0 8px}
+h3.band{color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-size:13px;margin-bottom:12px}
+.sub{font-size:20px;max-width:60ch} p{max-width:100ch;margin:8px 0} .muted{color:var(--muted);font-size:13px}
+a{color:var(--link)} code{background:var(--code);padding:1px 5px;border-radius:3px;font-size:12px;word-break:break-word;display:block;margin:2px 0}
+ul,ol{padding-left:22px;margin:6px 0} li{margin:6px 0}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:12px 0} .cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:12px 0}
+.box{border:1px solid var(--line);border-radius:8px;padding:12px 16px;background:var(--head)}
+.cards3{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+.stat{border:1px solid var(--line);border-radius:8px;padding:8px 16px;background:var(--head);min-width:130px}.stat b{font-size:28px;display:block}
+.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:14px 0 20px}
+.step{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--head);font-size:13px}.step b{display:block;font-size:14px;margin-bottom:4px;color:var(--accent)}
+table.t{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}
+table.t th,table.t td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.t th{background:var(--head);font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+table.sm{font-size:13px}
+.pill{display:inline-block;padding:1px 9px;border-radius:10px;font-size:12px;white-space:nowrap}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.mid{background:var(--midbg);color:var(--mid)}.pill.bad{background:var(--badbg);color:var(--bad)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--head);font-size:13px}
+.ch{display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
+.id{font-weight:700;color:var(--accent)} .ct{font-weight:600;font-size:15px;flex:1}
+.k{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-top:7px}
+.badge{background:var(--code);padding:0 6px;border-radius:8px;text-transform:none;letter-spacing:0}
+.tl{display:inline-block;margin-right:8px}
+.bars{margin:14px 0}.bar{display:flex;align-items:center;gap:10px;margin:7px 0}
+.bl{width:190px;font-size:14px}.bt{flex:1;background:var(--head);border-radius:4px;height:20px;overflow:hidden}.bf{display:block;height:100%;background:var(--accent)}.bn{width:28px;font-weight:600}
+.pn{position:fixed;right:14px;bottom:10px;font-size:12px;color:var(--muted);background:var(--bg);padding:2px 8px;border-radius:10px;border:1px solid var(--line)}
+@media (max-width:900px){.slide{padding:24px 16px 48px}.cols,.cols3,.grid,.flow{grid-template-columns:1fr}h1{font-size:32px}.bl{width:120px}}
+@media print{.slide{min-height:auto;page-break-after:always}.pn{display:none}}
+</style></head><body><section data-n="1" class="slide title"><h1>Windows Registry Monitoring</h1>
+<p class="sub">Rule lookbook: what we can detect from backup snapshots, how each rule works, and what it takes to keep false positives out of support</p>
+<p class="muted">Mapped to MITRE ATT&amp;CK Enterprise v20.0. Written for product, engineering and support.</p></section><section data-n="2" class="slide "><h2>Scope</h2>
+<div class="cols">
+<div><h3>What this covers</h3>
+<ul><li>Deterministic checks on registry hives read from backup snapshots.</li>
+<li>No customer input needed for 29 rules. Each rule is an exact key, value and comparator.</li>
+<li>Every rule links to an ATT&amp;CK technique, so the finding explanation is the ATT&amp;CK text applied to the value found.</li>
+<li>12 settings need a customer template before a deviation can be called a finding.</li></ul></div>
+<div><h3>What it does not cover</h3>
+<ul><li>No parent process. A finding cannot say what made the change.</li>
+<li>A change made and reverted between two snapshots is not visible.</li>
+<li>Registry reads (ATT&amp;CK Key Access) leave no trace in a snapshot.</li>
+<li>No fleet comparison, no anomaly scoring, no learned baseline.</li></ul></div>
+</div>
+<div class="cards3"><div class="stat"><b>8</b>Launch rules</div><div class="stat"><b>21</b>Runbook rules</div><div class="stat"><b>12</b>Template settings</div><div class="stat"><b>43</b>ATT&amp;CK techniques</div><div class="stat"><b>38</b>of them sub-techniques</div></div></section><section data-n="3" class="slide "><h2>How a rule runs</h2>
+<div class="flow">
+<div class="step"><b>1. Read hives</b>SYSTEM, SOFTWARE, SECURITY, SAM, Amcache, plus each user's NTUSER.DAT and UsrClass.dat</div>
+<div class="step"><b>2. Replay logs</b>Apply .LOG1 and .LOG2 transaction logs first. Recent writes are missing otherwise.</div>
+<div class="step"><b>3. Index</b>Per host and snapshot: key path, value name, data, key LastWrite time</div>
+<div class="step"><b>4. Evaluate</b>State rules read one snapshot. Transition rules compare two.</div>
+<div class="step"><b>5. Explain</b>Finding text comes from the rule's ATT&amp;CK mapping, with the observed value inserted</div>
+</div>
+<div class="cols">
+<div><h3>State rule</h3><p>Reads one snapshot and asks whether the host is in a bad configuration. It runs on a host's first snapshot, so there is no wait for history. Most rules in this deck run this way.</p></div>
+<div><h3>Transition rule</h3><p>Fires when a value appears or changes into a bad state between consecutive snapshots. It adds the first-seen time, which supports the retrospective question of when a value arrived.</p></div>
+</div></section><section data-n="4" class="slide "><h2>How rules are ranked and who handles them</h2>
+<table class="t"><thead><tr><th>Ranking order</th><th>Question</th><th>Why it matters for support</th></tr></thead><tbody>
+<tr><td>1. ATT&amp;CK match</td><td>Does the ATT&amp;CK page name this exact key or value?</td><td>Support points at one page. The explainer needs no outside sources.</td></tr>
+<tr><td>2. Benign producers</td><td>Does common legitimate software write this value?</td><td>Each benign producer becomes a false-positive ticket.</td></tr>
+<tr><td>3. Actionability</td><td>Can the customer fix or remove it?</td><td>A true finding the customer cannot fix still generates tickets.</td></tr>
+<tr><td>4. Consequence</td><td>How bad is a real hit?</td><td>Orders rules that tie on the first three.</td></tr></tbody></table>
+<p><span class="pill ok">ATT&amp;CK names this key</span> the page quotes the key or value, so support links one page. <span class="pill mid">ATT&amp;CK names the mechanism</span> the page describes the behavior and part of the key. <span class="pill bad">ATT&amp;CK covers the technique only</span> the technique applies but the page does not name this key, so the explainer adds the vendor documentation.</p>
+<table class="t"><thead><tr><th>Support class</th><th>Definition</th><th>Handling</th><th>Count</th></tr></thead><tbody>
+<tr><td><span class="pill ok">Launch</span></td><td>Spec names the key, no common benign producer, customer can act</td><td>One-paragraph explainer from the ATT&amp;CK text. No runbook.</td><td>8</td></tr>
+<tr><td><span class="pill mid">Runbook</span></td><td>True detection with a known benign tail that a documented check resolves</td><td>Support follows a written runbook, then suppresses.</td><td>21</td></tr>
+<tr><td><span class="pill bad">Engineer</span></td><td>Needs fleet-wide verification, a maintained feed, or analysis</td><td>Deferred until adoption justifies engineering time.</td><td>3</td></tr>
+<tr><td><span class="pill mid">Posture report</span></td><td>Deterministic, spec-named, not alert-worthy</td><td>Reported as hygiene.</td><td>1</td></tr></tbody></table></section><section data-n="5" class="slide "><h2>Coverage by ATT&amp;CK tactic</h2>
+<p>Number of no-template rules (Launch and Runbook) mapped to each tactic. A rule with several techniques counts once per tactic. The claim to make is the sub-technique list on the following slides, not tactic-level coverage.</p>
+<div class="bars"><div class="bar"><span class="bl">Persistence</span><span class="bt"><span class="bf" style="width:100%"></span></span><span class="bn">22</span></div><div class="bar"><span class="bl">Privilege Escalation</span><span class="bt"><span class="bf" style="width:95%"></span></span><span class="bn">21</span></div><div class="bar"><span class="bl">Defense Impairment</span><span class="bt"><span class="bf" style="width:18%"></span></span><span class="bn">4</span></div><div class="bar"><span class="bl">Credential Access</span><span class="bt"><span class="bf" style="width:14%"></span></span><span class="bn">3</span></div><div class="bar"><span class="bl">Stealth</span><span class="bt"><span class="bf" style="width:9%"></span></span><span class="bn">2</span></div><div class="bar"><span class="bl">Execution</span><span class="bt"><span class="bf" style="width:9%"></span></span><span class="bn">2</span></div></div>
+<p class="muted">Pre-attack posture coverage (Defense Evasion and Credential Access settings such as Defender, firewall, NTLM, logging) sits in the template-dependent group and is not counted here.</p></section><section data-n="6" class="slide divider"><h2>Launch rules</h2><p>These ship first. The ATT&amp;CK page names the key, legitimate software does not normally write it, and the customer can remove it. Cards follow.</p></section><section data-n="7" class="slide cards"><h3 class="band">Launch rules</h3><div class="grid"><div class="card">
+<div class="ch"><span class="id">L1</span><span class="ct">Accessibility Features</span><span class="pill ok">ATT&CK names this key</span></div>
+<div class="k">Watch</div><code>HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\{sethc,utilman,osk,narrator,magnify}.exe\Debugger (also under Wow6432Node)</code>
+<div class="k">Check <span class="badge">State</span></div><div>Fires when a Debugger value exists on any of the five accessibility binaries.</div>
+<div class="k">What it tells the customer</div><div>A Debugger value redirects the accessibility program to another executable. ATT&amp;CK describes this as a way to run a backdoor from the logon screen without logging in.</div>
+<div class="k">Common legitimate cause</div><div>None known for these five binaries.</div><div class="k">Support resolution</div><div>None needed. Explainer is the ATT&amp;CK text.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1546/008">T1546.008 Accessibility Features</a></span> <span class="muted">Hive: SOFTWARE</span></div>
+
+</div><div class="card">
+<div class="ch"><span class="id">L2</span><span class="ct">AppCert DLLs</span><span class="pill ok">ATT&CK names this key</span></div>
+<div class="k">Watch</div><code>HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\AppCertDLLs</code>
+<div class="k">Check <span class="badge">State</span></div><div>Fires when the key exists and holds any value.</div>
+<div class="k">What it tells the customer</div><div>DLLs listed here are loaded into every process that calls the CreateProcess family of APIs. ATT&amp;CK documents this key as a persistence and privilege escalation mechanism.</div>
+<div class="k">Common legitimate cause</div><div>None known.</div><div class="k">Support resolution</div><div>None needed. Explainer is the ATT&amp;CK text.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1546/009">T1546.009 AppCert DLLs</a></span> <span class="muted">Hive: SYSTEM</span></div>
+
+</div><div class="card">
+<div class="ch"><span class="id">L3</span><span class="ct">Winlogon Helper DLL</span><span class="pill ok">ATT&CK names this key</span></div>
+<div class="k">Watch</div><code>HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\Userinit, and the Winlogon\Notify subkey</code>
+<div class="k">Check <span class="badge">State</span></div><div>Fires when Userinit differs from C:\Windows\system32\userinit.exe, (trailing comma allowed, case-insensitive), or when a Notify subkey exists.</div>
+<div class="k">What it tells the customer</div><div>Userinit names the program Windows runs at logon. Extra entries run additional programs at every logon. ATT&amp;CK lists Userinit and Notify as Winlogon persistence points.</div>
+<div class="k">Common legitimate cause</div><div>Notify is absent on modern Windows. Userinit changes by software are uncommon.</div><div class="k">Support resolution</div><div>None needed. Explainer is the ATT&amp;CK text.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1547/004">T1547.004 Winlogon Helper DLL</a></span> <span class="muted">Hive: SOFTWARE</span></div>
+
+</div><div class="card">
+<div class="ch"><span class="id">L4</span><span class="ct">Hidden Users</span><span class="pill ok">ATT&CK names this key</span></div>
+<div class="k">Watch</div><code>HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\SpecialAccounts\UserList\&lt;account&gt; = 0</code>
+<div class="k">Check <span class="badge">State</span></div><div>Fires when any account value under UserList is 0.</div>
+<div class="k">What it tells the customer</div><div>The account is hidden from the Windows logon screen. ATT&amp;CK names this exact key and value as the method for hiding a user.</div>
+<div class="k">Common legitimate cause</div><div>IT hardening scripts occasionally hide a local administrator account on purpose.</div><div class="k">Support resolution</div><div>None needed. Explainer is the ATT&amp;CK text.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1564/002">T1564.002 Hidden Users</a></span> <span class="muted">Hive: SOFTWARE</span></div>
+
+</div></div></section><section data-n="8" class="slide cards"><h3 class="band">Launch rules</h3><div class="grid"><div class="card">
+<div class="ch"><span class="id">L5</span><span class="ct">Office Test</span><span class="pill ok">ATT&CK names this key</span></div>
+<div class="k">Watch</div><code>HKCU and HKLM\Software\Microsoft\Office test\Special\Perf</code>
+<div class="k">Check <span class="badge">State</span></div><div>Fires when the key exists with a DLL path in the default value.</div>
+<div class="k">What it tells the customer</div><div>Office loads the DLL named here every time an Office application starts. ATT&amp;CK names this key as the Office Test persistence mechanism.</div>
+<div class="k">Common legitimate cause</div><div>None known.</div><div class="k">Support resolution</div><div>None needed. Explainer is the ATT&amp;CK text.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1137/002">T1137.002 Office Test</a></span> <span class="muted">Hive: NTUSER.DAT, SOFTWARE</span></div>
+
+</div><div class="card">
+<div class="ch"><span class="id">L6</span><span class="ct">Scheduled Task</span><span class="pill ok">ATT&CK names this key</span></div>
+<div class="k">Watch</div><code>HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\TaskCache\Tree\&lt;task&gt; (leaf keys with an Id value)</code>
+<div class="k">Check <span class="badge">State</span></div><div>Fires when a task key has an Id value and no SD value.</div>
+<div class="k">What it tells the customer</div><div>The task has no security descriptor, so it does not appear in schtasks or Task Scheduler. ATT&amp;CK describes deleting the SD value as a way to hide a scheduled task.</div>
+<div class="k">Common legitimate cause</div><div>To verify on a clean image before launch. Some built-in tasks may lack SD.</div><div class="k">Support resolution</div><div>None needed. Explainer is the ATT&amp;CK text.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1053/005">T1053.005 Scheduled Task</a></span> <span class="muted">Hive: SOFTWARE</span></div>
+
+</div><div class="card">
+<div class="ch"><span class="id">L7</span><span class="ct">Authentication Package</span><span class="pill ok">ATT&CK names this key</span></div>
+<div class="k">Watch</div><code>HKLM\SYSTEM\CurrentControlSet\Control\Lsa\Authentication Packages</code>
+<div class="k">Check <span class="badge">State</span></div><div>Fires when the value is anything other than msv1_0.</div>
+<div class="k">What it tells the customer</div><div>The listed DLL is loaded by LSASS at boot. ATT&amp;CK documents LSA authentication packages as a persistence mechanism.</div>
+<div class="k">Common legitimate cause</div><div>Some smart card and biometric products may add packages. To verify.</div><div class="k">Support resolution</div><div>None needed. Explainer is the ATT&amp;CK text.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1547/002">T1547.002 Authentication Package</a></span> <span class="muted">Hive: SYSTEM</span></div>
+
+</div><div class="card">
+<div class="ch"><span class="id">L8</span><span class="ct">Terminal Services DLL</span><span class="pill ok">ATT&CK names this key</span></div>
+<div class="k">Watch</div><code>HKLM\SYSTEM\CurrentControlSet\Services\TermService\Parameters\ServiceDll</code>
+<div class="k">Check <span class="badge">State</span></div><div>Fires when the value differs from %SystemRoot%\System32\termsrv.dll.</div>
+<div class="k">What it tells the customer</div><div>The Remote Desktop service loads a different DLL than the Windows default. ATT&amp;CK documents replacing the Terminal Services DLL as persistence.</div>
+<div class="k">Common legitimate cause</div><div>RDP-wrapper tools on non-enterprise hosts.</div><div class="k">Support resolution</div><div>None needed. Explainer is the ATT&amp;CK text.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1505/005">T1505.005 Terminal Services DLL</a></span> <span class="muted">Hive: SYSTEM</span></div>
+
+</div></div></section><section data-n="9" class="slide divider"><h2>Runbook rules</h2><p>These are true detections where legitimate software sometimes writes the same value. Each carries a named legitimate cause and a support resolution step. Cards follow.</p></section><section data-n="10" class="slide cards"><h3 class="band">Runbook rules</h3><div class="grid"><div class="card">
+<div class="ch"><span class="id">R1</span><span class="ct">WDigest plaintext passwords enabled</span><span class="pill bad">ATT&CK covers the technique only</span></div>
+<div class="k">Watch</div><code>HKLM\SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest\UseLogonCredential = 1</code>
+<div class="k">Check <span class="badge">State</span></div><div>Fires when the value is 1.</div>
+<div class="k">What it tells the customer</div><div>WDigest keeps plaintext passwords in LSASS memory, which credential dumping tools read. The ATT&amp;CK LSASS Memory page does not name this value, so the explainer cites the Microsoft documentation as well.</div>
+<div class="k">Common legitimate cause</div><div>A few legacy apps need WDigest. Rare.</div><div class="k">Support resolution</div><div>Ask the customer whether a legacy app needs WDigest. If not, set the value to 0.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1003/001">T1003.001 LSASS Memory</a></span> <span class="muted">Hive: SYSTEM</span></div>
+<div class="muted" style="margin-top:6px">ATT&amp;CK lists the technique but not this exact key or value. The explainer also links the vendor documentation.</div>
+</div><div class="card">
+<div class="ch"><span class="id">R2</span><span class="ct">Debugger attached to a non-accessibility program</span><span class="pill ok">ATT&CK names this key</span></div>
+<div class="k">Watch</div><code>HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\&lt;any exe&gt;\Debugger, and SilentProcessExit\&lt;exe&gt;\MonitorProcess</code>
+<div class="k">Check <span class="badge">State</span></div><div>Fires on any Debugger or MonitorProcess value outside the five accessibility binaries.</div>
+<div class="k">What it tells the customer</div><div>The named program starts instead of, or alongside, the target executable. ATT&amp;CK documents IFEO Debugger values for persistence and for hijacking security tools.</div>
+<div class="k">Common legitimate cause</div><div>Debuggers and Process Explorer replacing Task Manager.</div><div class="k">Support resolution</div><div>Check the Debugger path and its signer. Suppress if it belongs to a known debugger product.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1546/012">T1546.012 Image File Execution Options Injection</a></span> <span class="muted">Hive: SOFTWARE</span></div>
+
+</div><div class="card">
+<div class="ch"><span class="id">R3</span><span class="ct">Windows shell replaced</span><span class="pill ok">ATT&CK names this key</span></div>
+<div class="k">Watch</div><code>HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\Shell</code>
+<div class="k">Check <span class="badge">State</span></div><div>Fires when the value is anything other than explorer.exe.</div>
+<div class="k">What it tells the customer</div><div>The listed program replaces the Windows shell at logon. ATT&amp;CK lists Shell as a Winlogon persistence point.</div>
+<div class="k">Common legitimate cause</div><div>Kiosk and Assigned Access configurations replace the shell on purpose.</div><div class="k">Support resolution</div><div>Confirm the host is a kiosk or shell-replacement device. Suppress per host.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1547/004">T1547.004 Winlogon Helper DLL</a></span> <span class="muted">Hive: SOFTWARE</span></div>
+
+</div><div class="card">
+<div class="ch"><span class="id">R4</span><span class="ct">AppInit DLLs loaded into every process</span><span class="pill mid">ATT&CK names the mechanism</span></div>
+<div class="k">Watch</div><code>HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows\AppInit_DLLs and LoadAppInit_DLLs = 1</code>
+<div class="k">Check <span class="badge">State</span></div><div>Fires when AppInit_DLLs is non-empty and LoadAppInit_DLLs is 1.</div>
+<div class="k">What it tells the customer</div><div>The listed DLLs are loaded into every process that loads user32.dll. ATT&amp;CK documents AppInit_DLLs for persistence and privilege escalation. The spec names AppInit_DLLs but not LoadAppInit_DLLs.</div>
+<div class="k">Common legitimate cause</div><div>Some legacy graphics and security products.</div><div class="k">Support resolution</div><div>Check the DLL signer and vendor. Suppress if it belongs to installed software.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1546/010">T1546.010 AppInit DLLs</a></span> <span class="muted">Hive: SOFTWARE</span></div>
+<div class="muted" style="margin-top:6px">ATT&amp;CK describes this mechanism and part of the key. The explainer quotes ATT&amp;CK for the mechanism.</div>
+</div></div></section><section data-n="11" class="slide cards"><h3 class="band">Runbook rules</h3><div class="grid"><div class="card">
+<div class="ch"><span class="id">R5</span><span class="ct">AlwaysInstallElevated enabled</span><span class="pill bad">ATT&CK covers the technique only</span></div>
+<div class="k">Watch</div><code>HKLM and HKCU\SOFTWARE\Policies\Microsoft\Windows\Installer\AlwaysInstallElevated = 1 (both)</code>
+<div class="k">Check <span class="badge">State</span></div><div>Fires when the value is 1 in both hives for the same user.</div>
+<div class="k">What it tells the customer</div><div>Any user can install MSI packages with SYSTEM rights. The ATT&amp;CK technique page does not name the value, so the explainer cites the Microsoft documentation as well.</div>
+<div class="k">Common legitimate cause</div><div>Rare. Used by some software deployment setups.</div><div class="k">Support resolution</div><div>Ask the customer whether an installer workflow needs it. If not, remove the policy.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1548">T1548 Abuse Elevation Control Mechanism</a></span> <span class="muted">Hive: SOFTWARE, NTUSER.DAT</span></div>
+<div class="muted" style="margin-top:6px">ATT&amp;CK lists the technique but not this exact key or value. The explainer also links the vendor documentation.</div>
+</div><div class="card">
+<div class="ch"><span class="id">R6</span><span class="ct">Per-user command hijack for auto-elevating programs</span><span class="pill bad">ATT&CK covers the technique only</span></div>
+<div class="k">Watch</div><code>HKCU\Software\Classes\{ms-settings,mscfile,Folder}\shell\open\command</code>
+<div class="k">Check <span class="badge">State</span></div><div>Fires when any of these keys exists under a user hive.</div>
+<div class="k">What it tells the customer</div><div>A per-user command registration is hijacked by an auto-elevating Windows binary to run with high privileges. ATT&amp;CK names eventvwr.exe in its UAC bypass list but does not name these keys, so the explainer cites the published research as well.</div>
+<div class="k">Common legitimate cause</div><div>None known for these three keys.</div><div class="k">Support resolution</div><div>Check the command target and signer. Remove the key if unrecognised.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1548/002">T1548.002 Bypass User Account Control</a></span> <span class="muted">Hive: NTUSER.DAT, UsrClass.dat</span></div>
+<div class="muted" style="margin-top:6px">ATT&amp;CK lists the technique but not this exact key or value. The explainer also links the vendor documentation.</div>
+</div><div class="card">
+<div class="ch"><span class="id">R7</span><span class="ct">Run key launches a script or encoded command</span><span class="pill ok">ATT&CK names this key</span></div>
+<div class="k">Watch</div><code>HKLM and HKCU\Software\Microsoft\Windows\CurrentVersion\{Run,RunOnce}, Policies\Explorer\Run (also Wow6432Node)</code>
+<div class="k">Check <span class="badge">State on content</span></div><div>Fires when the value matches encoded PowerShell, mshta, cscript or wscript on a script file, rundll32 with a remote path, or cmd /c with a download.</div>
+<div class="k">What it tells the customer</div><div>The value launches a program at logon. ATT&amp;CK documents Run keys as persistence. The finding is raised on the command content, not on the key.</div>
+<div class="k">Common legitimate cause</div><div>Installers and management tools can use script launchers.</div><div class="k">Support resolution</div><div>Check the command and the software that wrote it. Suppress per value.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1547/001">T1547.001 Registry Run Keys / Startup Folder</a></span> <span class="muted">Hive: SOFTWARE, NTUSER.DAT</span></div>
+
+</div><div class="card">
+<div class="ch"><span class="id">R8</span><span class="ct">Service launches a shell or encoded script</span><span class="pill bad">ATT&CK covers the technique only</span></div>
+<div class="k">Watch</div><code>HKLM\SYSTEM\CurrentControlSet\Services\&lt;svc&gt;\ImagePath</code>
+<div class="k">Check <span class="badge">State on content</span></div><div>Fires on %COMSPEC% /c, powershell -enc, or an ADMIN$ path.</div>
+<div class="k">What it tells the customer</div><div>The service starts a command shell or encoded script instead of a program. ATT&amp;CK documents malicious Windows services but does not name ImagePath on this page.</div>
+<div class="k">Common legitimate cause</div><div>Some installers register shell-wrapped services.</div><div class="k">Support resolution</div><div>Check the service name and the software that installed it. Suppress per service.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1543/003">T1543.003 Windows Service</a></span> <span class="muted">Hive: SYSTEM</span></div>
+<div class="muted" style="margin-top:6px">ATT&amp;CK lists the technique but not this exact key or value. The explainer also links the vendor documentation.</div>
+</div></div></section><section data-n="12" class="slide cards"><h3 class="band">Runbook rules</h3><div class="grid"><div class="card">
+<div class="ch"><span class="id">R9</span><span class="ct">Component Object Model Hijacking</span><span class="pill mid">ATT&CK names the mechanism</span></div>
+<div class="k">Watch</div><code>HKCU\Software\Classes\CLSID\*\{InprocServer32,LocalServer32}</code>
+<div class="k">Check <span class="badge">State on content</span></div><div>Fires when the server path is in a user-writable folder or the CLSID also exists in HKLM with a different server.</div>
+<div class="k">What it tells the customer</div><div>A per-user COM registration points at a user-writable path or shadows a system registration. ATT&amp;CK names HKCU CLSID entries in its COM hijacking detection guidance.</div>
+<div class="k">Common legitimate cause</div><div>Many applications register per-user COM objects.</div><div class="k">Support resolution</div><div>Check the server path and signer. Suppress per CLSID.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1546/015">T1546.015 Component Object Model Hijacking</a></span> <span class="muted">Hive: NTUSER.DAT, UsrClass.dat</span></div>
+<div class="muted" style="margin-top:6px">ATT&amp;CK describes this mechanism and part of the key. The explainer quotes ATT&amp;CK for the mechanism.</div>
+</div><div class="card">
+<div class="ch"><span class="id">R10</span><span class="ct">COR_PROFILER</span><span class="pill ok">ATT&CK names this key</span></div>
+<div class="k">Watch</div><code>HKCU\Environment and Session Manager\Environment: COR_ENABLE_PROFILING, COR_PROFILER, COR_PROFILER_PATH</code>
+<div class="k">Check <span class="badge">State</span></div><div>Fires when COR_PROFILER is set.</div>
+<div class="k">What it tells the customer</div><div>Every .NET process loads the named profiler DLL. ATT&amp;CK names these variables.</div>
+<div class="k">Common legitimate cause</div><div>APM agents such as New Relic and Dynatrace.</div><div class="k">Support resolution</div><div>Check the profiler GUID and DLL signer. Suppress if it belongs to an installed APM agent.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1574/012">T1574.012 COR_PROFILER</a></span> <span class="muted">Hive: SYSTEM, NTUSER.DAT</span></div>
+
+</div><div class="card">
+<div class="ch"><span class="id">R11</span><span class="ct">Safe Mode Boot</span><span class="pill mid">ATT&CK names the mechanism</span></div>
+<div class="k">Watch</div><code>HKLM\SYSTEM\CurrentControlSet\Control\SafeBoot\{Minimal,Network}\&lt;new key&gt;</code>
+<div class="k">Check <span class="badge">Transition and state</span></div><div>Fires when a key is added outside the Windows default set.</div>
+<div class="k">What it tells the customer</div><div>A service or driver is registered to load in Safe Mode, a technique used to evade security tools. ATT&amp;CK Safe Mode Boot lists SafeBoot keys in its detection guidance.</div>
+<div class="k">Common legitimate cause</div><div>Some security and backup agents register themselves.</div><div class="k">Support resolution</div><div>Check the key name against installed software. Suppress per key.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1688">T1688 Safe Mode Boot</a></span> <span class="muted">Hive: SYSTEM</span></div>
+<div class="muted" style="margin-top:6px">ATT&amp;CK describes this mechanism and part of the key. The explainer quotes ATT&amp;CK for the mechanism.</div>
+</div><div class="card">
+<div class="ch"><span class="id">R12</span><span class="ct">Security Support Provider</span><span class="pill mid">ATT&CK names the mechanism</span></div>
+<div class="k">Watch</div><code>HKLM\SYSTEM\CurrentControlSet\Control\Lsa\{Security Packages, Notification Packages}</code>
+<div class="k">Check <span class="badge">State</span></div><div>Fires when the values differ from the Windows defaults.</div>
+<div class="k">What it tells the customer</div><div>A DLL is loaded into LSASS as a security provider or password filter. ATT&amp;CK documents both as persistence and credential access mechanisms.</div>
+<div class="k">Common legitimate cause</div><div>Password filter products and smart card software.</div><div class="k">Support resolution</div><div>Check DLL signer. Suppress if it belongs to installed software.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1547/005">T1547.005 Security Support Provider</a></span> <span class="tl"><a href="https://attack.mitre.org/techniques/T1556/002">T1556.002 Password Filter DLL</a></span> <span class="muted">Hive: SYSTEM</span></div>
+<div class="muted" style="margin-top:6px">ATT&amp;CK describes this mechanism and part of the key. The explainer quotes ATT&amp;CK for the mechanism.</div>
+</div></div></section><section data-n="13" class="slide cards"><h3 class="band">Runbook rules</h3><div class="grid"><div class="card">
+<div class="ch"><span class="id">R13</span><span class="ct">Time Providers</span><span class="pill ok">ATT&CK names this key</span></div>
+<div class="k">Watch</div><code>HKLM\SYSTEM\CurrentControlSet\Services\W32Time\TimeProviders\&lt;provider&gt;\DllName</code>
+<div class="k">Check <span class="badge">State</span></div><div>Fires when a provider&#x27;s DllName is outside the defaults (w32time.dll, vmictimeprovider.dll).</div>
+<div class="k">What it tells the customer</div><div>The Windows time service loads the listed DLL. ATT&amp;CK documents time providers as persistence.</div>
+<div class="k">Common legitimate cause</div><div>Hypervisor tools may add providers.</div><div class="k">Support resolution</div><div>Check DLL signer. Suppress per provider.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1547/003">T1547.003 Time Providers</a></span> <span class="muted">Hive: SYSTEM</span></div>
+
+</div><div class="card">
+<div class="ch"><span class="id">R14</span><span class="ct">Netsh Helper DLL</span><span class="pill ok">ATT&CK names this key</span></div>
+<div class="k">Watch</div><code>HKLM\SOFTWARE\Microsoft\NetSh</code>
+<div class="k">Check <span class="badge">State</span></div><div>Fires when a helper DLL is outside the Windows defaults.</div>
+<div class="k">What it tells the customer</div><div>netsh loads the listed DLL each time it runs. ATT&amp;CK documents netsh helper DLLs as persistence.</div>
+<div class="k">Common legitimate cause</div><div>Some VPN and network products add helpers.</div><div class="k">Support resolution</div><div>Check DLL signer. Suppress per helper.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1546/007">T1546.007 Netsh Helper DLL</a></span> <span class="muted">Hive: SOFTWARE</span></div>
+
+</div><div class="card">
+<div class="ch"><span class="id">R15</span><span class="ct">Port Monitors</span><span class="pill ok">ATT&CK names this key</span></div>
+<div class="k">Watch</div><code>HKLM\SYSTEM\CurrentControlSet\Control\Print\{Monitors, Environments\*\Print Processors}</code>
+<div class="k">Check <span class="badge">State</span></div><div>Fires when a Driver or DLL is outside the Windows defaults.</div>
+<div class="k">What it tells the customer</div><div>The print spooler loads the listed DLL. ATT&amp;CK documents port monitors and print processors as persistence.</div>
+<div class="k">Common legitimate cause</div><div>Printer driver packages add monitors and processors.</div><div class="k">Support resolution</div><div>Check DLL signer. Suppress per vendor.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1547/010">T1547.010 Port Monitors</a></span> <span class="tl"><a href="https://attack.mitre.org/techniques/T1547/012">T1547.012 Print Processors</a></span> <span class="muted">Hive: SYSTEM</span></div>
+
+</div><div class="card">
+<div class="ch"><span class="id">R16</span><span class="ct">Active Setup</span><span class="pill ok">ATT&CK names this key</span></div>
+<div class="k">Watch</div><code>HKLM\SOFTWARE\Microsoft\Active Setup\Installed Components\&lt;id&gt;\StubPath</code>
+<div class="k">Check <span class="badge">State on content</span></div><div>Fires when StubPath matches the same content patterns as R7.</div>
+<div class="k">What it tells the customer</div><div>The command runs once for each user at first logon. ATT&amp;CK documents Active Setup StubPath as persistence.</div>
+<div class="k">Common legitimate cause</div><div>Many installers use Active Setup.</div><div class="k">Support resolution</div><div>Check the command and software. Suppress per component.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1547/014">T1547.014 Active Setup</a></span> <span class="muted">Hive: SOFTWARE</span></div>
+
+</div></div></section><section data-n="14" class="slide cards"><h3 class="band">Runbook rules</h3><div class="grid"><div class="card">
+<div class="ch"><span class="id">R17</span><span class="ct">Screensaver</span><span class="pill ok">ATT&CK names this key</span></div>
+<div class="k">Watch</div><code>HKCU\Control Panel\Desktop\SCRNSAVE.EXE</code>
+<div class="k">Check <span class="badge">State</span></div><div>Fires when the path is outside C:\Windows\System32.</div>
+<div class="k">What it tells the customer</div><div>The screensaver executable runs when the host is idle. ATT&amp;CK documents screensaver replacement as persistence.</div>
+<div class="k">Common legitimate cause</div><div>Third-party screensavers.</div><div class="k">Support resolution</div><div>Check the path and signer. Suppress per user.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1546/002">T1546.002 Screensaver</a></span> <span class="muted">Hive: NTUSER.DAT</span></div>
+
+</div><div class="card">
+<div class="ch"><span class="id">R18</span><span class="ct">Change Default File Association</span><span class="pill ok">ATT&CK names this key</span></div>
+<div class="k">Watch</div><code>HKCR and HKCU\Software\Classes\&lt;ext&gt;\shell\open\command for exe, bat, cmd, lnk, txt, js</code>
+<div class="k">Check <span class="badge">State on content</span></div><div>Fires when the command is not the Windows default for that extension.</div>
+<div class="k">What it tells the customer</div><div>Opening this file type runs a different program. ATT&amp;CK documents changed file associations as persistence.</div>
+<div class="k">Common legitimate cause</div><div>Editors and browsers change associations for txt and similar types.</div><div class="k">Support resolution</div><div>Check the command and software. Restrict to executable-type extensions if tickets appear.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1546/001">T1546.001 Change Default File Association</a></span> <span class="muted">Hive: SOFTWARE, NTUSER.DAT, UsrClass.dat</span></div>
+
+</div><div class="card">
+<div class="ch"><span class="id">R19</span><span class="ct">Application Shimming</span><span class="pill ok">ATT&CK names this key</span></div>
+<div class="k">Watch</div><code>HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\{Custom, InstalledSDB}</code>
+<div class="k">Check <span class="badge">State</span></div><div>Fires when any entry exists.</div>
+<div class="k">What it tells the customer</div><div>A compatibility shim is installed that can inject code into the matched program. ATT&amp;CK documents application shimming as persistence.</div>
+<div class="k">Common legitimate cause</div><div>IT teams install shims for legacy applications.</div><div class="k">Support resolution</div><div>Check the database path and the target program. Suppress per entry.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1546/011">T1546.011 Application Shimming</a></span> <span class="muted">Hive: SOFTWARE</span></div>
+
+</div><div class="card">
+<div class="ch"><span class="id">R20</span><span class="ct">SIP and Trust Provider Hijacking</span><span class="pill ok">ATT&CK names this key</span></div>
+<div class="k">Watch</div><code>HKLM\SOFTWARE\Microsoft\Cryptography\OID\EncodingType 0\CryptSIPDllGetSignedDataMsg and Trust\FinalPolicy</code>
+<div class="k">Check <span class="badge">State</span></div><div>Fires when a Dll value differs from the Windows defaults.</div>
+<div class="k">What it tells the customer</div><div>The signature verification path loads a different DLL, which can make unsigned code appear signed. ATT&amp;CK documents SIP and trust provider hijacking.</div>
+<div class="k">Common legitimate cause</div><div>Some third-party signing tools register providers.</div><div class="k">Support resolution</div><div>Check DLL signer. Suppress per provider.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1553/003">T1553.003 SIP and Trust Provider Hijacking</a></span> <span class="muted">Hive: SOFTWARE</span></div>
+
+</div></div></section><section data-n="15" class="slide cards"><h3 class="band">Runbook rules</h3><div class="grid"><div class="card">
+<div class="ch"><span class="id">R21</span><span class="ct">Network Provider DLL</span><span class="pill mid">ATT&CK names the mechanism</span></div>
+<div class="k">Watch</div><code>HKLM\SYSTEM\CurrentControlSet\Control\NetworkProvider\Order and Services\&lt;provider&gt;\NetworkProvider\ProviderPath</code>
+<div class="k">Check <span class="badge">State</span></div><div>Fires when a provider is outside the Windows defaults.</div>
+<div class="k">What it tells the customer</div><div>A network provider DLL receives credentials at logon. ATT&amp;CK documents network provider DLLs for credential access.</div>
+<div class="k">Common legitimate cause</div><div>VPN and SSO clients such as Citrix and GlobalProtect.</div><div class="k">Support resolution</div><div>Check DLL signer. Suppress per vendor.</div>
+<div class="k">ATT&amp;CK technique</div><div><span class="tl"><a href="https://attack.mitre.org/techniques/T1556/008">T1556.008 Network Provider DLL</a></span> <span class="muted">Hive: SYSTEM</span></div>
+<div class="muted" style="margin-top:6px">ATT&amp;CK describes this mechanism and part of the key. The explainer quotes ATT&amp;CK for the mechanism.</div>
+</div></div></section><section data-n="16" class="slide "><h2>Reducing and handling false positives</h2>
+<div class="cols">
+<div><h3>Reduce before the finding is raised</h3>
+<ul>
+<li><b>Default-value allowlists per OS build.</b> Rules such as Userinit, Authentication Packages, TermService, time providers and netsh helpers compare against the Windows default for that build. This list is built once from clean images.</li>
+<li><b>Signer and path of the referenced binary.</b> Many Runbook rules clear when the DLL or executable is signed by the vendor that owns the key. This needs file access to the binary in the same snapshot.</li>
+<li><b>Installed-software correlation.</b> The Uninstall keys in the same hive show which product wrote an APM profiler, a network provider or a password filter.</li>
+<li><b>Content rules over path rules.</b> Run key findings fire on encoded PowerShell, mshta or remote rundll32, not on AppData paths, because Teams, OneDrive and Zoom run from AppData.</li></ul></div>
+<div><h3>Handle after the finding is raised</h3>
+<ul>
+<li><b>Support runbook per rule.</b> Check the value, the signer and the software that wrote it, then suppress. Each Runbook card lists its step.</li>
+<li><b>Suppression scope.</b> Per value and per host is the default. Per fleet needs engineering sign-off.</li>
+<li><b>Suppression record.</b> Who suppressed, when, and the reason, so a repeat ticket can be resolved from the record.</li>
+<li><b>Escalation line.</b> A finding that cannot be resolved with the runbook goes to engineering with the key path, value, snapshot and signer result already attached.</li></ul></div>
+</div>
+<p class="muted">The signer, software-correlation and suppression mechanisms are proposals. None is built yet.</p></section><section data-n="17" class="slide wide"><h2>Settings that need a customer template</h2>
+<p>The read is deterministic. Whether the value is a finding depends on the customer's intended configuration. These ship as posture reports and stay off until the customer chooses a profile.</p>
+<table class="t sm"><thead><tr><th>Setting</th><th>ATT&amp;CK</th><th>Why a template is needed</th><th>Template source</th></tr></thead><tbody><tr><td>Defender exclusions, real-time and tamper protection</td><td><a href="https://attack.mitre.org/techniques/T1685">T1685 Disable or Modify Tools</a></td><td>Backup, database and EDR paths are legitimate exclusions. Defender is intentionally off where another EDR is primary.</td><td>Customer exclusion list and EDR role per host group.</td></tr><tr><td>Windows Firewall profiles and rules</td><td><a href="https://attack.mitre.org/techniques/T1686/003">T1686.003 Windows Host Firewall</a></td><td>Allowed rules differ by server role.</td><td>CIS benchmark profile plus per-role rule allowlist.</td></tr><tr><td>PowerShell logging and event log settings</td><td><a href="https://attack.mitre.org/techniques/T1685/001">T1685.001 Disable or Modify Windows Event Log</a></td><td>Logging standard is a customer decision.</td><td>CIS or customer logging standard.</td></tr><tr><td>RDP exposure and Restricted Admin</td><td><a href="https://attack.mitre.org/techniques/T1021/001">T1021.001 Remote Desktop Protocol</a> <a href="https://attack.mitre.org/techniques/T1550/002">T1550.002 Pass the Hash</a></td><td>Expected on servers and jump hosts.</td><td>Role-based: workstations deny, named servers allow.</td></tr><tr><td>NTLM level, SMB signing, LLMNR, NetBIOS</td><td><a href="https://attack.mitre.org/techniques/T1557/001">T1557.001 Name Resolution Poisoning and SMB Relay</a> <a href="https://attack.mitre.org/techniques/T1550/002">T1550.002 Pass the Hash</a></td><td>Legacy dependencies vary by site.</td><td>CIS or STIG benchmark with per-value override.</td></tr><tr><td>UAC settings</td><td><a href="https://attack.mitre.org/techniques/T1548/002">T1548.002 Bypass User Account Control</a></td><td>Some management tools require relaxed values.</td><td>CIS or STIG benchmark.</td></tr><tr><td>Added trusted root certificates</td><td><a href="https://attack.mitre.org/techniques/T1553/004">T1553.004 Install Root Certificate</a></td><td>Enterprise CAs are legitimate.</td><td>Microsoft root program list plus customer CA thumbprints.</td></tr><tr><td>Proxy and PAC settings</td><td><a href="https://attack.mitre.org/techniques/T1090">T1090 Proxy</a></td><td>Corporate proxies are normal.</td><td>Customer proxy list.</td></tr><tr><td>Autologon</td><td><a href="https://attack.mitre.org/techniques/T1552/002">T1552.002 Credentials in Registry</a></td><td>Kiosks and signage use it. DefaultPassword in plaintext is a finding on any host.</td><td>Kiosk host list. DefaultPassword present can ship as a non-template finding.</td></tr><tr><td>Office macro and VBA object model policy</td><td><a href="https://attack.mitre.org/techniques/T1137/001">T1137.001 Office Template Macros</a></td><td>Business macros exist.</td><td>CIS or customer Office policy.</td></tr><tr><td>Task Manager and Registry Tools disabled</td><td><a href="https://attack.mitre.org/techniques/T1112">T1112 Modify Registry</a></td><td>Locked-down desktops set them by policy.</td><td>GPO baseline per host group.</td></tr><tr><td>Approved Run keys and services</td><td><a href="https://attack.mitre.org/techniques/T1547/001">T1547.001 Registry Run Keys / Startup Folder</a> <a href="https://attack.mitre.org/techniques/T1543/003">T1543.003 Windows Service</a></td><td>Allowlist of installed software separates known from new.</td><td>Customer-approved golden image or snapshot.</td></tr></tbody></table></section><section data-n="18" class="slide "><h2>Template options</h2>
+<div class="cols3">
+<div class="box"><h3>Benchmark profile</h3><p>Ship a CIS or DISA STIG profile as the default. Deviations from a published benchmark are easy to explain and give a standards reference to cite.</p></div>
+<div class="box"><h3>Customer override</h3><p>The customer overrides individual values, for example allowing RDP on named server groups or listing approved AV exclusion paths.</p></div>
+<div class="box"><h3>Approved snapshot</h3><p>The customer marks a host or snapshot as the approved baseline. The rule alerts on any deviation from it. The baseline needs a refresh path after patching.</p></div>
+</div>
+<p>Template rules are the main source of pre-attack coverage, because they show weakened defenses before an intrusion. Ticket risk moves from false positives to template upkeep, so these stay off by default.</p></section><section data-n="19" class="slide wide"><h2>Deferred and report-only</h2>
+<table class="t sm"><thead><tr><th>Item</th><th>What</th><th>ATT&amp;CK</th><th>Why deferred</th></tr></thead><tbody><tr><td>E1 <span class="pill mid">Engineer</span></td><td>Amcache.hve, ShimCache (SYSTEM), BAM, UserAssist entries naming offensive or dual-use tools</td><td><a href="https://attack.mitre.org/software/S0002">S0002 Mimikatz</a><br><a href="https://attack.mitre.org/software/S0029">S0029 PsExec</a><br><a href="https://attack.mitre.org/software/S1040">S1040 Rclone</a></td><td>Needs a feed owner. Name matches generate disputes on administrative tools.</td></tr><tr><td>E2 <span class="pill mid">Engineer</span></td><td>Large or high-entropy REG_BINARY and REG_SZ values under Software\ vendor keys</td><td><a href="https://attack.mitre.org/techniques/T1027/011">T1027.011 Fileless Storage</a></td><td>Heuristic threshold with a real false-positive rate. Needs analysis per hit.</td></tr><tr><td>E3 <span class="pill mid">Engineer</span></td><td>Any key or value rare across the fleet</td><td>&mdash;</td><td>Fleet-wide verification. Excluded from this sheet&#x27;s scope.</td></tr><tr><td>P1 <span class="pill mid">Posture report</span></td><td>HKLM\SYSTEM\CurrentControlSet\Services\&lt;svc&gt;\ImagePath (unquoted, contains a space)</td><td><a href="https://attack.mitre.org/techniques/T1574/009">T1574.009 Path Interception by Unquoted Path</a></td><td>True on most fleets and often in vendor services the customer cannot change. Report as hygiene, not an alert.</td></tr></tbody></table>
+<p>The fleet-wide verification path (for example, a value rare across hosts) is the first engineering-supported check to add once adoption grows.</p></section><section data-n="20" class="slide wide"><h2>What needs to be built</h2>
+<table class="t"><thead><tr><th>Component</th><th>Purpose</th><th>Needed by</th></tr></thead><tbody>
+<tr><td>Hive reader with transaction log replay</td><td>Reads registry hives from a snapshot without missing recent writes</td><td>All rules</td></tr>
+<tr><td>Per-user hive discovery</td><td>Finds NTUSER.DAT and UsrClass.dat for each profile</td><td>HKCU rules (L5, R6, R9, R10, R17, R18)</td></tr>
+<tr><td>Indexer</td><td>Stores key, value, data and LastWrite per host and snapshot</td><td>Transition rules, first-seen time</td></tr>
+<tr><td>Rule engine</td><td>Evaluates state and transition conditions, content patterns and default-value comparisons</td><td>All rules</td></tr>
+<tr><td>Default-value tables per OS build</td><td>Windows defaults for Userinit, Authentication Packages, TermService and others</td><td>L3, L7, L8, R12 to R15, R20, R21</td></tr>
+<tr><td>Explainer generator</td><td>Builds the finding text from the ATT&amp;CK mapping and the observed value</td><td>All findings</td></tr>
+<tr><td>Binary signer lookup</td><td>Checks the signer of a referenced DLL or executable in the snapshot</td><td>Runbook rules with DLL or path targets</td></tr>
+<tr><td>Suppression store</td><td>Records per-value and per-host suppressions with a reason</td><td>All Runbook rules</td></tr>
+<tr><td>Template store and profile loader</td><td>Holds benchmark profiles, overrides and approved snapshots</td><td>Template-dependent settings</td></tr>
+</tbody></table></section><section data-n="21" class="slide "><h2>Validation before launch</h2>
+<ol>
+<li><b>Clean-image run.</b> Evaluate every rule against hive sets from clean Windows Server 2019, 2022, 2025 and Windows 11. Any rule that fires on a clean image is demoted or gets a default-value exception.</li>
+<li><b>Task SD check.</b> Confirm that no built-in scheduled task lacks an SD value, since L6 is in Launch.</li>
+<li><b>Common software pass.</b> Install common enterprise software (EDR agents, APM agents, VPN clients, Office, Citrix, hypervisor tools) and record which Runbook rules fire. Replace the "to verify" legitimate causes with observed results.</li>
+<li><b>Spec check.</b> Confirm the spec-match label on each rule against the ATT&amp;CK page. The labels on R13 to R21 came from term matching and need a read.</li>
+<li><b>Promotion rule.</b> A Runbook rule moves to Launch only when clean-image and common-software runs both produce no hit.</li>
+</ol></section><section data-n="22" class="slide "><h2>Notes and open items</h2>
+<ul>
+<li>ATT&amp;CK v20.0 revoked T1562 and its sub-techniques. The deck uses T1685, T1685.001, T1686.003 and T1688. Registry guidance in ATT&amp;CK now sits in detection strategies and analytics.</li>
+<li>Technique names and links in this deck come from the ATT&amp;CK STIX file.</li>
+<li>Legitimate-cause entries on the cards come from experience and have not been tested on clean images.</li>
+<li>The offensive-tool match on Amcache, ShimCache and BAM needs a feed owner before it can move out of Deferred.</li>
+<li>Companion file: the rules sheet lists the same rules in one table, filterable by class.</li>
+</ul></section><div class="pn" id="pn"></div><script>
+var s=[].slice.call(document.querySelectorAll('.slide')),pn=document.getElementById('pn');
+function cur(){var y=window.scrollY+window.innerHeight*0.3,i=0;s.forEach(function(e,k){if(e.offsetTop<=y)i=k});return i}
+function go(i){i=Math.max(0,Math.min(s.length-1,i));s[i].scrollIntoView({behavior:'smooth'})}
+document.addEventListener('keydown',function(e){if(['ArrowRight','ArrowDown','PageDown',' '].indexOf(e.key)>-1){e.preventDefault();go(cur()+1)}if(['ArrowLeft','ArrowUp','PageUp'].indexOf(e.key)>-1){e.preventDefault();go(cur()-1)}});
+function upd(){pn.textContent=(cur()+1)+' / '+s.length}window.addEventListener('scroll',upd);upd();
+</script></body></html>
